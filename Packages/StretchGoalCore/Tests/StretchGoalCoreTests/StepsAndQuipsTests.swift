@@ -28,6 +28,46 @@ import Foundation
         #expect(DaySummary.merge([a, b])?.steps == 8000)
     }
 
+    private func stepsSummary(_ device: String, steps: Int, setAt: TimeInterval?, breaks: Int = 0, updatedAt: TimeInterval = 1_000) -> DaySummary {
+        var s = Fixtures.summary("2026-09-16", device: device, breaks: breaks, updatedAt: Date(timeIntervalSince1970: updatedAt))
+        s.steps = steps
+        s.stepsUpdatedAt = setAt.map(Date.init(timeIntervalSince1970:))
+        return s
+    }
+
+    @Test func laterStepEntryLowersTheTotalWithoutLosingOtherCounts() {
+        let laptop = stepsSummary("laptop", steps: 12_000, setAt: 100, breaks: 3, updatedAt: 100)
+        let desktop = stepsSummary("desktop", steps: 8_000, setAt: 200, breaks: 1, updatedAt: 200)
+        for files in [[laptop, desktop], [desktop, laptop]] {
+            let merged = DaySummary.merge(files)
+            #expect(merged?.steps == 8_000)
+            #expect(merged?.breaks == 3)
+        }
+    }
+
+    @Test func activeMacWithoutStepEntryDoesNotEraseSteps() {
+        let laptop = stepsSummary("laptop", steps: 8_000, setAt: 100, updatedAt: 100)
+        let desktop = stepsSummary("desktop", steps: 0, setAt: nil, updatedAt: 900)
+        #expect(DaySummary.merge([laptop, desktop])?.steps == 8_000)
+    }
+
+    @Test func stampedStepsBeatFilesFromOlderVersions() {
+        let old = stepsSummary("old", steps: 12_000, setAt: nil, updatedAt: 900)
+        let new = stepsSummary("new", steps: 8_000, setAt: 200, updatedAt: 200)
+        #expect(DaySummary.merge([old, new])?.steps == 8_000)
+    }
+
+    @Test func stepsCanBeCorrectedToZero() {
+        let wrong = stepsSummary("a", steps: 12_000, setAt: 100)
+        let cleared = stepsSummary("b", steps: 0, setAt: 200)
+        #expect(DaySummary.merge([wrong, cleared])?.steps == 0)
+    }
+
+    @Test func stepsTimestampRoundTrips() throws {
+        let s = stepsSummary("a", steps: 5_000, setAt: 100)
+        #expect(try Codec.decode(DaySummary.self, from: Codec.encode(s)) == s)
+    }
+
     @Test func leaderboardSumsWeeklySteps() {
         var m = Fixtures.summary("2026-09-14", member: "a"); m.steps = 5000
         var t = Fixtures.summary("2026-09-16", member: "a"); t.steps = 7000
@@ -46,6 +86,7 @@ import Foundation
         """.utf8)
         let decoded = try Codec.decode(DaySummary.self, from: legacy)
         #expect(decoded.steps == 0)
+        #expect(decoded.stepsUpdatedAt == nil)
         #expect(decoded.eyeRests == 0)
         #expect(decoded.waterMl == 750)  // 3 legacy taps × 250 ml
         #expect(decoded.breaks == 2)
