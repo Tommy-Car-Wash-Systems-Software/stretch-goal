@@ -31,7 +31,8 @@ final class SyncService {
 
     private let cacheURL: URL
     private var pollTask: Task<Void, Never>?
-    private var publishTask: Task<Void, Never>?
+    /// One pending write per day, so publishing one day never drops another's.
+    private var publishTasks: [DayKey: Task<Void, Never>] = [:]
     private var lastPublished: Date = .distantPast
     private let log = Logger(subsystem: "com.tommycarwash.StretchGoal", category: "sync")
 
@@ -67,7 +68,8 @@ final class SyncService {
     func stop() {
         pollTask?.cancel()
         pollTask = nil
-        publishTask?.cancel()
+        publishTasks.values.forEach { $0.cancel() }
+        publishTasks.removeAll()
         status = .sharingOff
     }
 
@@ -90,10 +92,11 @@ final class SyncService {
         guard status != .sharingOff, let folder else { return }
         let due = force || Date.now.timeIntervalSince(lastPublished) >= Self.publishThrottle
         guard due else { return }
-        publishTask?.cancel()
-        publishTask = Task { [weak self] in
+        publishTasks[summary.date]?.cancel()
+        publishTasks[summary.date] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(force ? 1 : 5))
             guard !Task.isCancelled, let self else { return }
+            self.publishTasks[summary.date] = nil
             do {
                 try folder.write(profile: profile)
                 try folder.write(summary: summary)
