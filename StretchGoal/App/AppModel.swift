@@ -138,8 +138,13 @@ final class AppModel {
 
     var editableDays: [DayKey] { (0..<Self.editableStepDays).map { today.adding(days: -$0) } }
 
+    /// The day's total across all of this member's Macs, so an edit starts from what the team sees.
     func steps(on date: DayKey) -> Int {
-        date == today ? day.summary.steps : (pastDays[date]?.steps ?? 0)
+        var summaries = prefs.sharingEnabled
+            ? sync.snapshot.summaries.filter { $0.memberId == memberId && $0.deviceId != deviceId && $0.date == date }
+            : []
+        if let own = history[date] { summaries.append(own) }
+        return DaySummary.merge(summaries)?.steps ?? 0
     }
 
     /// Replace a day's total, as read off a phone or watch. Past days republish their file.
@@ -148,13 +153,16 @@ final class AppModel {
         let clamped = rules.steps.clamp(total)
         if date == today {
             day.summary.steps = clamped
+            day.summary.stepsUpdatedAt = .now
             commit(publishNow: true)
             return
         }
         guard editableDays.contains(date) else { return }
         var past = store.load(date) ?? LocalDay(summary: DaySummary(memberId: memberId, deviceId: deviceId, date: date))
+        let now = Date.now
         past.summary.steps = clamped
-        past.summary.updatedAt = .now
+        past.summary.stepsUpdatedAt = now
+        past.summary.updatedAt = now
         store.save(past)
         pastDays[date] = past.summary
         sync.publish(profile: profile, summary: past.summary, force: true)

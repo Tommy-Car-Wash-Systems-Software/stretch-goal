@@ -153,16 +153,16 @@ struct MenuBarView: View {
             HStack(spacing: 8) {
                 Label { Text("Steps") } icon: { Image(systemName: "shoeprints.fill").foregroundStyle(.teal) }
                     .font(.callout)
-                Text("\(model.day.summary.steps.formatted()) / \(model.rules.steps.goal.formatted())")
+                Text("\(model.steps(on: model.today).formatted()) / \(model.rules.steps.goal.formatted())")
                     .font(.callout.monospacedDigit())
-                    .foregroundStyle(model.rules.steps.goalMet(model.day.summary.steps) ? .teal : .secondary)
+                    .foregroundStyle(model.rules.steps.goalMet(model.steps(on: model.today)) ? .teal : .secondary)
                 Spacer()
                 Button("+500") { model.addSteps(500) }
                 Button("Log…") { openWindow(id: WindowID.steps); NSApp.activate() }
                     .help("Set today's total, or fix yesterday's")
             }
             .controlSize(.small)
-            ProgressView(value: Double(min(model.day.summary.steps, model.rules.steps.goal)), total: Double(model.rules.steps.goal))
+            ProgressView(value: Double(min(model.steps(on: model.today), model.rules.steps.goal)), total: Double(model.rules.steps.goal))
                 .tint(.teal)
         }
     }

@@ -141,8 +141,10 @@ Stretch Goal/
   `schemaVersion` is skipped, not fatal. Reads happen on a background task with a per-file
   timeout because File Provider may block to materialize a placeholder.
 - Merge: per member per day, take the **max** of each count across device files (a laptop and
-  a desktop both active double-count if summed). Points are recomputed locally from the
-  merged summary, never trusted from the file.
+  a desktop both active double-count if summed). Steps are the exception: they are typed in, so
+  the entry with the newest `stepsUpdatedAt` wins and corrections can go down. Files without it
+  (0.8.1 and earlier) lose to files with it, and take the max among themselves. Points are
+  recomputed locally from the merged summary, never trusted from the file.
 - Refresh: `DispatchSource` file-system watch on `members/` plus a 60 s poll (OneDrive change
   events are not reliable). Last good leaderboard is cached locally so offline shows stale
   data with a badge instead of nothing.
@@ -162,6 +164,7 @@ Stretch Goal/
   "mindful": 1,
   "eyeRests": 3,
   "steps": 8200,
+  "stepsUpdatedAt": "2026-09-16T15:40:02Z",
   "activeSeconds": 18420,
   "longestSitSeconds": 5400,
   "updatedAt": "2026-09-16T15:42:10Z"
@@ -231,6 +234,6 @@ functional labels (buttons, settings, table headers) stay plain; flavor is secon
 - ~~Shared library path~~ verified 2026-09-21: the mount name carries a numeric suffix on
   Brian's Mac (`OneDrive-SharedLibraries-TommyCarWashSystems 2 2`), so discovery lists
   `~/Library/CloudStorage/OneDrive-SharedLibraries-*` and picks the first containing the library.
-- Whether two-Mac users are common enough to warrant showing per-device detail. Today: max-merge silently.
+- Whether two-Mac users are common enough to warrant showing per-device detail. Today: merge silently.
 - ~~Stretch routine content~~ — eight 30 s steps, in `GuidedSession.standard(.stretch)`.
 - Notarization, if the Gatekeeper step turns out to cost adoption.

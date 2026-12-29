@@ -258,8 +258,9 @@ Software Development Team - General/Stretch Goal/
 
 Because nobody ever writes anyone else's file, two people can't overwrite each other and
 OneDrive never has a conflict to resolve. Everyone's app reads all the files for this week and
-last, merges multiple Macs per person by taking the max of each count, and recomputes points
-locally with the same rules. A file that hasn't downloaded yet, is malformed, or claims to be
+last, merges multiple Macs per person by taking the max of each count (except steps, where the
+latest entry wins so you can correct a typo from either Mac), and recomputes points locally with
+the same rules. A file that hasn't downloaded yet, is malformed, or claims to be
 someone else's is skipped, not trusted. Reads have a 3-second deadline so a stuck File Provider
 can't hang the app. Refresh is every 60 seconds plus whenever you open the leaderboard. If
 OneDrive is offline you see the last good board with the sync time on it.
@@ -268,8 +269,9 @@ OneDrive is offline you see the last good board with the sync time on it.
 
 Everything is stored locally in `~/Library/Application Support/Stretch Goal/`. Sharing is off
 until you turn it on. When you do, only one small file per day leaves your Mac: breaks, water,
-breathing, eye rests, steps, active seconds, longest sit. No timestamps of when you were or
-weren't at the keyboard, ever. You pick the name shown. Turn sharing off and publishing stops.
+breathing, eye rests, steps and when you last entered them, active seconds, longest sit. No
+timestamps of when you were or weren't at the keyboard, ever. You pick the name shown. Turn
+sharing off and publishing stops.
 
 ## The voice
 
